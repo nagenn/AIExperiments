@@ -1,0 +1,191 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{{ category }} - Knowledge Manager</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 0 20px;
+            color: #222;
+        }
+        .section {
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 24px 0;
+        }
+        .description {
+            color: #555;
+            margin-bottom: 18px;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 16px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background: #f3f4f6;
+        }
+        input {
+            padding: 9px;
+            margin: 5px 5px 5px 0;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            padding: 9px 15px;
+            background: #2457a7;
+            color: white;
+            border: 0;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .add-form {
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid #eee;
+        }
+        .add-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f7f7f7;
+            border-radius: 8px;
+        }
+        .add-section input {
+            display: block;
+            width: min(100%, 450px);
+            box-sizing: border-box;
+        }
+    </style>
+</head>
+<body>
+
+    <p><a href="/">← All categories</a></p>
+    <h1>{{ category }}</h1>
+
+    {% for section in sections %}
+    <div class="section">
+        <h2>{{ section.title }}</h2>
+
+        {% if section.description %}
+        <p class="description">{{ section.description }}</p>
+        {% endif %}
+
+        {% if section.columns %}
+        <table>
+            <thead>
+                <tr>
+                    {% for column in section.columns %}
+                    <th>{{ column }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            
+            <tbody>
+                {% for row in section.rows %}
+                <tr>
+                    {% for cell in row %}
+                    <td>{{ cell }}</td>
+                    {% endfor %}
+                    <td>
+                        <button type="button"
+                                onclick="editRow(this, {{ section.index }}, {{ loop.index0 }})">
+                            Edit
+                        </button>
+                    </td>
+                </tr>
+
+                    <tr class="edit-row" style="display:none;">
+                    <td colspan="{{ section.columns|length + 1 }}">
+                        <form method="post"
+                            action="/categories/{{ filename }}/rows/{{ loop.index0 }}/edit">
+                            <input type="hidden" name="section_index"
+                                value="{{ section.index }}">
+
+                            {% for column in section.columns %}
+                                {% set value = row[loop.index0] if loop.index0 < row|length else "" %}
+                                {% set column_lower = column|lower %}
+
+                                {% if "date" in column_lower %}
+                                    <input type="date" name="values"
+                                        value="{{ value }}" aria-label="{{ column }}">
+                                {% elif "rating" in column_lower %}
+                                    <input type="number" name="values"
+                                        min="1" max="5" value="{{ value }}"
+                                        aria-label="{{ column }}">
+                                {% else %}
+                                    <input type="text" name="values"
+                                        value="{{ value }}" aria-label="{{ column }}">
+                                {% endif %}
+                            {% endfor %}
+
+                            <button type="submit">Save</button>
+                            <button type="button"
+                                    onclick="this.closest('.edit-row').style.display='none'">
+                                Cancel
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+
+        <form class="add-form" method="post"
+              action="/categories/{{ filename }}/rows">
+            <input type="hidden" name="section_index"
+                   value="{{ section.index }}">
+
+            <h3>Add a record</h3>
+
+            {% for column in section.columns %}
+                {% set column_lower = column|lower %}
+                {% if "date" in column_lower %}
+                    <input type="date" name="values" aria-label="{{ column }}" required>
+                {% elif "rating" in column_lower %}
+                    <input type="number" name="values" min="1" max="5"
+                           placeholder="{{ column }} (1–5)" aria-label="{{ column }}">
+                {% else %}
+                    <input type="text" name="values"
+                           placeholder="{{ column }}" aria-label="{{ column }}" required>
+                {% endif %}
+            {% endfor %}
+
+            <button type="submit">Add record</button>
+        </form>
+        {% else %}
+        <p><em>No table has been defined for this section.</em></p>
+        {% endif %}
+    </div>
+    {% endfor %}
+
+    <div class="add-section">
+        <h2>Add another section</h2>
+        <form method="post" action="/categories/{{ filename }}/sections">
+            <input type="text" name="title" placeholder="Section title" required>
+            <input type="text" name="description" placeholder="Description">
+            <input type="text" name="columns"
+                   placeholder="Column names, separated by commas" required>
+            <button type="submit">Create section</button>
+        </form>
+    </div>
+    <script>
+        function editRow(button, sectionIndex, rowIndex) {
+            const displayRow = button.closest("tr");
+            const editRow = displayRow.nextElementSibling;
+            editRow.style.display = "table-row";
+        }
+        </script>
+        
+</body>
+</html>
